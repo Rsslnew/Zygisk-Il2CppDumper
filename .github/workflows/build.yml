@@ -1,27 +1,39 @@
 name: Build
+
 on:
+  push:
+    branches: [ master ]
   workflow_dispatch:
-      inputs:
-        package_name:
-          description: "Package name of the game:"
-          required: true
+    inputs:
+      package_name:
+        description: 'Package name of the game:'
+        required: true
+        default: 'com.GlobalSoFunnySausage'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-java@v4
-      with:
-        distribution: temurin
-        java-version: 11
-        cache: gradle
-    - run: |
-        chmod +x ./gradlew
-        sed -i 's/moduleDescription = "/moduleDescription = "(${{ github.event.inputs.package_name }}) /g' module.gradle
-        sed -i "s/com.game.packagename/${{ github.event.inputs.package_name }}/g" module/src/main/cpp/game.h
-        ./gradlew :module:assembleRelease
-    - uses: actions/upload-artifact@v4
-      with:
-        name: zygisk-il2cppdumper
-        path: out/magisk_module_release/
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r25c
+      - name: Replace Package Name
+        run: |
+          PKG="${{ github.event.inputs.package_name || 'com.dts.freefireth' }}"
+          sed -i "s/com.example.game/$PKG/g" module/src/main/cpp/game.h
+      - name: Build with Gradle
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zygisk-Il2CppDumper
+          path: out/*.zip
